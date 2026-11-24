@@ -1,27 +1,41 @@
 {
   "id": "saqr_leaders_pwa",
-  "scope": ".",
-  "name": "صقر | لوحة الليدرز",
+  "scope": "./liderdodsas.html",
+  "name": "لوحة الليدرز | صقر",
   "short_name": "ليدرز صقر",
-  "description": "لوحة الليدرز والموظفين لمراقبة الرادار والتوزيع — صقر للتوصيل، كركوك",
-  "start_url": "./liderdodsas.html",
+  "description": "لوحة ليدرز صقر: الرادار الميداني والكباتن والمحادثات",
+  "start_url": "./liderdodsas.html?source=pwa",
   "lang": "ar",
   "dir": "rtl",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#4a2a12",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#111111",
   "icons": [
     {
-      "src": "./leaders-icon-192.png",
+      "src": "./leaders-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "./master-logo.png",
+      "src": "./leaders-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "./leaders-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "prefer_related_applications": false,
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://saqarwithalhut.github.io/manifest_leaders.json"
     }
   ]
 }
