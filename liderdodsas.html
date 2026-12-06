@@ -3740,12 +3740,36 @@ function renderRadar() {
  _page.forEach(o => {
   const [oId, rN, oA, , oP, st, dp, oT, pU, isSov, , lastOff, isReady, , , , oCr] = o;
   const hD = dp && ![ "pending_driver", "system_routing", "manual_pending" ].includes(dp);
-  const dn = hD ? dN(dp) : "جاري البحث...";
+  const coopO = (() => {
+   try {
+    const c = (rawOrders[oId] || {}).coop;
+    return c && [ "sending", "sent", "on" ].includes(c.state) ? c : null;
+   } catch (_) {
+    return null;
+   }
+  })();
+  const coopCo = {
+   sufyan: "سفيان",
+   nahla: "نحلة",
+   saqr: "صقر"
+  }[coopO && coopO.to] || "الفريق";
+  const coopStg = coopO ? {
+   accepted: "متوجّه للمطعم",
+   heading: "متوجّه للمطعم",
+   arrived_at_res: "عند المطعم",
+   picked_up: "استلم — في الطريق للزبون"
+  }[coopO.st] || (coopO.state === "on" ? "قبِله" : "عُرض على كباتن " + coopCo + " — ينتظر القبول") : "";
+  const coopCap = coopO && coopO.cap && /^07\d{9}$/.test(String(coopO.cap.ph || "")) ? coopO.cap : null;
+  const dn = coopO ? coopCap ? String(coopCap.n || "كابتن") : "🤝 يُبحث عن كابتن من " + coopCo : hD ? dN(dp) : "جاري البحث...";
   const dMins = oCr ? Math.floor((now - new Date(oCr).getTime()) / 6e4) : 0;
   const tF = fmtHM(oCr);
   const dblN = hD ? (_rv.dbl.get(nP(dp)) || []).length : 0;
   const itt = o[O.ITT];
-  const _m = itt && st === "res_pending" ? {
+  const _m = coopO ? {
+   cls: "",
+   chip: "stb-g",
+   txt: "🤝 " + coopStg
+  } : itt && st === "res_pending" ? {
    cls: "",
    chip: "stb-u",
    txt: "🏪 ينتظر قبول المطعم"
@@ -3756,14 +3780,14 @@ function renderRadar() {
   } : orderStatusMeta(st, hD, isSov);
   const clsCls = _m.cls, sbCls = _m.chip, sbTxt = _m.txt;
   const jOId = ej(oId), jDP = ej(dp), jPU = ej(pU || ""), jRN = ej(rN);
-  const delH = dMins > 3 && !hD && !(itt && ittWait(o)) ? `<div class="dl-pill">⚠️ ${dMins} دق</div>` : "";
-  const rejH = !hD && lastOff ? `<div class="rj-tag">✖ رفضه: ${esc(dN(lastOff))}</div>` : "";
+  const delH = dMins > 3 && !hD && !coopO && !(itt && ittWait(o)) ? `<div class="dl-pill">⚠️ ${dMins} دق</div>` : "";
+  const rejH = !hD && !coopO && lastOff ? `<div class="rj-tag">✖ رفضه: ${esc(dN(lastOff))}</div>` : "";
   const dblB = dblN > 1 ? `<button class="dbl-b" onclick="rfFocusDriver('${jDP}')" title="اعرض طلبات هذا الكابتن">🔁 ${rfOrdN(dblN)}</button>` : "";
   const sovB = isSov ? `<span class="stb stb-v" style="font-size:.6rem">👑</span>` : "";
   const trackBtn = hD ? `<button class="ob" style="width:auto;padding:0 8px;background:var(--blue-l);color:var(--blue-d);font-size:.68rem;font-weight:800;border:1px solid #c8dbfb;" onclick="trackDriver('${jDP}','${jRN}')">📍 مسار</button>` : "";
   const msgBtn = hD && canDo("message") ? `<button class="ob b-msg" onclick="msgCaptain('${jDP}','${ej(dn)}','','${jOId}')" title="رسالة مباشرة">💬</button>` : "";
   const wdBtn = hD && canDo("withdraw") ? `<button class="ob b-del" style="width:auto;padding:0 8px;font-size:.68rem;font-weight:800;height:32px" onclick="wdOrder('${jOId}','${jDP}',this)">${isSov ? "👑↩ سحب سيادي" : "↩ سحب"}</button>` : "";
-  const okBtn = canDo("complete") && !window._emerg ? `<button class="ob b-ok" onclick="forceComplete('${jOId}',this)" title="إكمال">✓</button>` : "";
+  const okBtn = canDo("complete") && !window._emerg && !coopO ? `<button class="ob b-ok" onclick="forceComplete('${jOId}',this)" title="إكمال">✓</button>` : "";
   let evH = hD && !window._emerg ? evChip(doneEv(String(oId))) : "";
   try {
    const _r = rawOrders[oId] || {};
@@ -3776,7 +3800,7 @@ function renderRadar() {
    });
   } catch (_) {}
   const delBtn = canDo("delete") ? `<button class="ob b-del" onclick="delOrder('${jOId}',this)" title="إلغاء">✕</button>` : "";
-  const asgBtn = canDo("assign") && !window._emerg && !(itt && ittWait(o)) ? `<button class="asel" style="cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px" onclick="openAssign('${jOId}')">👑 تعيين كابتن</button>` : "";
+  const asgBtn = canDo("assign") && !window._emerg && !coopO && !(itt && ittWait(o)) ? `<button class="asel" style="cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px" onclick="openAssign('${jOId}')">👑 تعيين كابتن</button>` : "";
   let advBtn = "";
   try {
    const rp = _ccResPhone(oId);
@@ -3802,7 +3826,7 @@ function renderRadar() {
    ittHead = `<div class="itt-band"><span>🏪 اتحاد المتاجر</span><span class="z">عمولة صفر</span></div>`;
    ittBox = `<div class="itt-box"><div>الزبون يدفع <b>${(Number(itt.total) || 0).toLocaleString("en-US")}</b> د.ع · طلب ${(Number(itt.sub) || 0).toLocaleString("en-US")} + توصيل ${(Number(itt.fee) || 0).toLocaleString("en-US")}${itt.km ? " (" + itt.km + " كم)" : ""}</div>${its ? `<div class="itt-it">${its}</div>` : ""}${stage ? `<div>${stage}</div>` : ""}${itt.refused ? `<div class="itt-ref">📵 الكابتن أبلغ: الزبون رفض الاستلام — ${itt.refused.near ? "موقعه عند باب الزبون ✓" : "موقعه لا يؤكّد"} · قرّروا إرجاع الطلب للمطعم</div>` : ""}\n        <div class="itt-acts">${rp && st === "res_pending" ? `<button onclick="waOpen('0${ej(rp)}')">💬 واتساب المطعم</button>` : ""}${itt.cust ? `<button onclick="waOpen('${ej(itt.cust)}')">💬 واتساب الزبون</button>` : ""}</div></div>`;
   }
-  html += (_rv.heads[oId] || "") + `<div class="oc ${clsCls}${itt ? " oc-itt" : ""}">${ittHead}${delH}\n      <div class="oc-head" style="${delH ? "margin-top:24px" : ""}">\n        <div><div class="oc-id">#${esc(oId)} ${dblB}${sovB}</div><div class="oc-tm">⏰ ${tF}${!delH && dMins > 0 ? ` · ${dMins} د` : ""}</div></div>\n      </div>\n      <div class="oc-acts">\n        <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">\n          <span class="stb ${sbCls}">${sbTxt}</span>\n          ${isReady ? '<span class="stb stb-g" style="font-size:.58rem">✔ جاهز</span>' : ""}\n        </div>\n        <div style="display:flex;align-items:center;gap:4px">\n          ${trackBtn}\n          <button class="ob b-tl" onclick="openTimeline('${jOId}')" title="مسار الطلب الزمني">📜</button>\n          ${advBtn}\n          ${jPU ? `<button class="ob b-img" onclick="opImg('${jPU}')" title="صورة">🖼</button>` : ""}\n          ${okBtn}\n          ${delBtn}\n        </div>\n      </div>\n      <div class="oc-body">\n        <div class="oc-row"><div class="oc-res">🍽 ${esc(rN)}</div><div class="oc-pr">${Number(oP) || 0} د.ع</div></div>\n\n        <div class="oc-dr">\n          <div class="oc-dn"><div class="ocd-av">${hD && drvAvatar(dp) || "🛵"}</div><span>${esc(dn)}</span></div>\n          <div class="oc-dc">\n            ${hD ? `<button class="cb-sm" onclick="waOpen('${jDP}')" title="واتساب">💬</button>` : ""}\n            ${msgBtn}\n            ${wdBtn}\n            ${asgBtn}\n          </div>\n        </div>\n\n        ${oA && oA !== "غير محدد" ? `<div class="oc-ar">📍 ${esc(oA)}${rejH}</div>` : ""}\n        ${evH}\n        ${ittBox}\n      </div>\n    </div>`;
+  html += (_rv.heads[oId] || "") + `<div class="oc ${clsCls}${itt ? " oc-itt" : ""}">${ittHead}${delH}\n      <div class="oc-head" style="${delH ? "margin-top:24px" : ""}">\n        <div><div class="oc-id">#${esc(oId)} ${dblB}${sovB}</div><div class="oc-tm">⏰ ${tF}${!delH && dMins > 0 ? ` · ${dMins} د` : ""}</div></div>\n      </div>\n      <div class="oc-acts">\n        <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">\n          <span class="stb ${sbCls}">${sbTxt}</span>\n          ${isReady ? '<span class="stb stb-g" style="font-size:.58rem">✔ جاهز</span>' : ""}\n        </div>\n        <div style="display:flex;align-items:center;gap:4px">\n          ${trackBtn}\n          <button class="ob b-tl" onclick="openTimeline('${jOId}')" title="مسار الطلب الزمني">📜</button>\n          ${advBtn}\n          ${jPU ? `<button class="ob b-img" onclick="opImg('${jPU}')" title="صورة">🖼</button>` : ""}\n          ${okBtn}\n          ${delBtn}\n        </div>\n      </div>\n      <div class="oc-body">\n        <div class="oc-row"><div class="oc-res">🍽 ${esc(rN)}</div><div class="oc-pr">${Number(oP) || 0} د.ع</div></div>\n\n        <div class="oc-dr">\n          <div class="oc-dn"><div class="ocd-av">${coopO ? "🤝" : hD && drvAvatar(dp) || "🛵"}</div><span>${esc(dn)}${coopO ? ` <small style="color:var(--mut,#64748b)">· ${esc(coopCo)}</small>` : ""}</span></div>\n          <div class="oc-dc">\n            ${hD ? `<button class="cb-sm" onclick="waOpen('${jDP}')" title="واتساب">💬</button>` : ""}\n            ${coopCap ? `<a class="cb-sm" href="tel:${ej(coopCap.ph)}" title="اتّصال بالكابتن" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">📞</a><button class="cb-sm" onclick="waOpen('${ej(coopCap.ph)}')" title="واتساب الكابتن">💬</button>` : ""}\n            ${msgBtn}\n            ${wdBtn}\n            ${asgBtn}\n          </div>\n        </div>\n\n        ${oA && oA !== "غير محدد" ? `<div class="oc-ar">📍 ${esc(oA)}${rejH}</div>` : ""}\n        ${evH}\n        ${ittBox}\n      </div>\n    </div>`;
  });
  if (_total > _page.length) {
   html += `<div style="text-align:center;padding:14px 10px">\n      <button class="cc-f" style="padding:9px 20px;font-size:.8rem" onclick="_radarShown+=RADAR_PAGE*2;radarHtml='';renderRadar()">\n        ⬇ عرض المزيد — ${_total - _page.length} طلباً متبقياً</button></div>`;
