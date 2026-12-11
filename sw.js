@@ -21,7 +21,7 @@
       build.js يرفض البناء عند الاختلاف، وtest_gate يحرسه. فتغيير الإصدار
       يُنشئ كاشاً جديداً ويُسقط القديم عند التفعيل — لا نسختين معاً.
    ═══════════════════════════════════════════════════════════════════════════ */
-const VER   = '32.39-Saqr';   /* [V35.42→V35.79 ← القالب الأمّ] —يساوي CURRENT_APP_VERSION في driver.html — السابق: 32.29-Saqr */
+const VER   = '32.41-Saqr';   /* 🌙 [V35.129 ← القالب الأمّ] ليل المقاعد — يساوي CURRENT_APP_VERSION في driver.html — السابق: 32.40-Saqr */
 const CACHE = 'saqr-' + VER;
 const SHELL = ['./driver.html'];
 const NET_TIMEOUT_MS = 8000;
