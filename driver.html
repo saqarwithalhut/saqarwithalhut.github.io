@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://*.firebasedatabase.app https://*.firebaseio.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://actions.google.com; connect-src 'self' https://*.firebasedatabase.app https://*.firebaseio.com wss://*.firebasedatabase.app wss://*.firebaseio.com https://script.google.com https://script.googleusercontent.com https://*.googleapis.com https://firebasestorage.googleapis.com https://*.firebasestorage.app https://securetoken.googleapis.com https://*.cloudfunctions.net https://*.run.app https://www.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'self';">
 
 <script>
-const CURRENT_APP_VERSION = "32.56-SaqrGate";
+const CURRENT_APP_VERSION = "32.57-SaqrPic";
 
 window.APP_VERSION = CURRENT_APP_VERSION;
 
@@ -5514,7 +5514,7 @@ window.openSal = async function() {
  document.getElementById("salSheetT").innerText = money ? "💵 راتبي" : "🏅 تقييمي";
  document.getElementById("salPaySet").style.display = money ? "" : "none";
  document.getElementById("salEarnSet").style.display = money ? "" : "none";
- document.getElementById("salRules").innerHTML = "• الطلبات التي توصلها في الأسبوع<br>• الحضور أيّاماً أكثر<br>• ساعاتٌ أطول متاحاً في وقت الطلب<br>• العمل في المساء والليل<br>• قبول الطلبات التي تصلك<br>• حضور الشفت الذي حجزته — الغياب يُنزل تقييمك" + "<br><br>🔴 الأحمر · 🥈 الفضّيّ · 🥇 الذهبيّ · 💎 الماسيّ" + (money ? " — ومكافأة كلّ طلب: 🥈 " + salN(c.bonus[1]) + " · 🥇 " + salN(c.bonus[2]) + " · 💎 " + salN(c.bonus[3]) + ". وزيادة الليل والمطر وزيادة السيّارة تبقى معك." : "") + "<br>التقييم يتبع حاجة العمل كلّ أسبوع، ويبدأ من جديد كلّ سبت." + (money ? "" : " وهو تجريبيّ الآن، ومن " + salDateAr(c.start) + " يرتبط براتبك.");
+ document.getElementById("salRules").innerHTML = "• الطلبات التي توصلها في الأسبوع<br>• الحضور أيّاماً أكثر<br>• ساعاتٌ أطول متاحاً في وقت الطلب<br>• العمل في المساء والليل<br>• قبول الطلبات التي تصلك<br>• حضور الشفت الذي حجزته — الغياب يُنزل تقييمك" + "<br><br>🔴 الأحمر · 🥈 الفضّيّ · 🥇 الذهبيّ · 💎 الماسيّ" + (money ? " — ومكافأة كلّ طلب: 🥈 " + salN(c.bonus[1]) + " · 🥇 " + salN(c.bonus[2]) + " · 💎 " + salN(c.bonus[3]) + ". وزيادة الليل والمطر وزيادة السيّارة تبقى معك." : "") + "<br>التقييم يتبع حاجة العمل كلّ أسبوع، ويبدأ من جديد كلّ سبت." + (money ? "" : " وهو تجريبيّ الآن.");
  const r = salRec(), t = salTier(r, c), g = salProg(r, c, t);
  document.getElementById("salWkTxt").innerText = "تقييمك حتى الآن: " + SAL_T[t].i + " " + SAL_T[t].n + " — " + g.where;
  document.getElementById("salWkBar").style.width = Math.round(g.ratio * 100) + "%";
