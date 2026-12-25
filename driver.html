@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://*.firebasedatabase.app https://*.firebaseio.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://actions.google.com; connect-src 'self' https://*.firebasedatabase.app https://*.firebaseio.com wss://*.firebasedatabase.app wss://*.firebaseio.com https://script.google.com https://script.googleusercontent.com https://*.googleapis.com https://firebasestorage.googleapis.com https://*.firebasestorage.app https://securetoken.googleapis.com https://*.cloudfunctions.net https://*.run.app https://www.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'self';">
 
 <script>
-const CURRENT_APP_VERSION = "32.57-SaqrPic";
+const CURRENT_APP_VERSION = "32.59-SaqrForgot";
 
 window.APP_VERSION = CURRENT_APP_VERSION;
 
@@ -829,10 +829,13 @@ window.__SND = {
       <div class="lbl" id="rSlotsL">شفتك</div>
       <div id="rSlots" role="radiogroup" aria-labelledby="rSlotsL" style="margin-bottom:10px"></div>
     </div>
-    <button class="btn-clay bc-royal" id="authBtn" onclick="initAuth()" style="margin-top:8px;">
+    <button class="btn-clay bc-royal" id="authBtn" onclick="initAuth()" style="margin-top:8px;width:100%">
       <svg class="si" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
       تسجيل الدخول
     </button>
+    
+    <button type="button" class="hv-link dn" id="fgBtn" onclick="forgotPass_()">نسيت كلمة المرور؟</button>
+    <p class="dn" id="fgMsg" role="status" style="margin:12px 0 0;font-size:.88rem;font-weight:800;line-height:1.8;color:var(--ink);text-align:center"></p>
     
     <button type="button" class="hv-link" onclick="openHelpVid()">لا تعرف كيف تستخدم التطبيق؟<span class="hv-pi" aria-hidden="true"><svg viewBox="0 0 10 12"><path d="M0 0v12l10-6z"/></svg></span></button>
   </div>
@@ -1134,7 +1137,7 @@ window.__SND = {
       <div class="set-h" id="salLastPay" style="margin-top:8px"></div>
     </div>
     <div class="set">
-      <div class="set-l">🏅 تقييمك هذا الأسبوع</div>
+      <div class="set-l">🏅 تقييمك المتوقّع هذا الأسبوع</div>
       <div class="set-h" id="salWkTxt" style="line-height:1.9;font-weight:700"></div>
       <div class="set-h" id="salPrevTxt" style="line-height:1.9;display:none"></div>
       <div class="goal-bar" style="margin:8px 0 4px"><div class="goal-fill" id="salWkBar" style="width:0%"></div></div>
@@ -3776,10 +3779,50 @@ function doAuth() {
  });
 }
 
+let _fgPh = "";
+
+function forgotShow_(phone) {
+ _fgPh = phone;
+ document.getElementById("fgMsg").classList.add("dn");
+ document.getElementById("fgBtn").classList.remove("dn");
+}
+
+function forgotHide_() {
+ _fgPh = "";
+ [ "fgBtn", "fgMsg" ].forEach(i => document.getElementById(i).classList.add("dn"));
+}
+
+document.getElementById("phone").addEventListener("input", forgotHide_);
+
+window.forgotPass_ = async function() {
+ const b = document.getElementById("fgBtn"), m = document.getElementById("fgMsg"), ph = _fgPh;
+ if (!ph || b.disabled) return;
+ const say = t => {
+  m.textContent = t;
+  m.classList.remove("dn");
+ };
+ b.disabled = true;
+ say("جارٍ الإرسال…");
+ try {
+  const r = await Promise.race([ httpsCallable(fns, "driverLogin")({
+   op: "forgot",
+   phone: ph
+  }), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 15e3)) ]), s = (r && r.data || {}).status;
+  if (s === "sent") {
+   b.classList.add("dn");
+   say("وصل طلبك. تتّصل بك الإدارة على رقمك وتعطيك كلمة مرورٍ جديدة.");
+  } else if (s === "office") say("حسابك موقوف. راجع الإدارة."); else if (s === "wait") say("أُرسلت طلباتٌ كثيرة من هذا المكان. انتظر ساعةً ثمّ أعد المحاولة."); else say("لم يصل الطلب. أعد المحاولة.");
+ } catch (e) {
+  say("تعذّر الاتّصال. تأكّد من الإنترنت وأعد المحاولة.");
+ }
+ b.disabled = false;
+};
+
 function onLogin(d, phone, pass) {
  loading(false);
+ if (d.status === "wrong_password" || d.status === "rate_limited") forgotShow_(phone); else forgotHide_();
  if (d.status === "wrong_password") return alert("❌ كلمة المرور غير صحيحة.");
- if (d.status === "rate_limited") return alert("🛡️ حُظرت المحاولات. انتظر 15 دقيقة.");
+ if (d.status === "rate_limited") return alert("🛡️ حُظرت المحاولات. انتظر 15 دقيقة، أو اضغط «نسيت كلمة المرور؟».");
  if (d.status === "no_password_set") return alert("🔒 " + (d.msg || "حسابك بلا كلمة مرور — راجع الإدارة لضبطها."));
  if (d.status === "active" || d.status === "inactive") {
   kickedClear_();
@@ -5221,35 +5264,91 @@ let _salPrev = {
  key: "",
  t: null,
  at: 0
+}, _salHist = {
+ key: "",
+ L: null,
+ done: false,
+ at: 0,
+ busy: false
 };
+
+const salWkRoot = (c, wk) => c.on === 2 && wk >= c.start ? "sal" : "sal_dry";
+
+const salNums = w => ({
+ n: +(w && w.n) || 0,
+ d: Object.keys(w && w.d || {}).length,
+ h: +(w && w.h) || 0,
+ pk: +(w && w.pk) || 0
+});
 
 function salPrevLoad(st) {
  try {
-  const c = st.c, wk = salWkKey(st.today, c), pw = salWkKey(salAdd(wk, -1), c), pr = c.on === 2 && salAdd(pw, 6) >= c.start ? "sal" : "sal_dry", key = pr + "/" + pw;
-  if (_salPrev.key === key && (_salPrev.t != null || Date.now() - _salPrev.at < 30 * 6e4)) return;
-  _salPrev = {
-   key: key,
-   t: _salPrev.key === key ? _salPrev.t : null,
-   at: Date.now()
-  };
-  get(ref(db, pr + "/wk/" + pw + "/" + drv.phone + "/t")).then(sn => {
-   const v = sn.val();
-   if (_salPrev.key !== key || v == null) return;
-   _salPrev.t = +v;
+  const c = st.c, wk = salWkKey(st.today, c), N = Math.max(1, Math.min(7, c.mercy - 1)), WK = [];
+  for (let k = N; k >= 1; k--) WK.push(salAdd(wk, -7 * k));
+  const pw = WK[N - 1], key = drv.phone + "/" + N + "/" + salWkRoot(c, pw) + "/" + pw;
+  if (_salHist.key !== key) {
+   _salHist = {
+    key: key,
+    L: null,
+    done: false,
+    at: 0,
+    busy: false
+   };
+   _salPrev = {
+    key: key,
+    t: null,
+    at: 0
+   };
+   try {
+    const v = JSON.parse(localStorage.getItem("salHist") || "null");
+    if (v && v.key === key && Array.isArray(v.L) && v.L.length === N) {
+     _salHist.L = v.L;
+     _salHist.done = !!v.done;
+     _salPrev.t = v.t;
+    }
+   } catch (_) {}
+  }
+  if (_salHist.done || _salHist.busy || _salHist.at && Date.now() - _salHist.at < 30 * 6e4) return;
+  _salHist.busy = true;
+  _salHist.at = Date.now();
+  const old = _salHist.L, need = old ? [ pw ] : WK;
+  Promise.all(need.map(w => get(ref(db, salWkRoot(c, w) + "/wk/" + w + "/" + drv.phone)).then(x => x.val()))).then(R => {
+   if (_salHist.key !== key) return;
+   const last = R[R.length - 1], t = last && last.t != null ? +last.t : null;
+   const L = (old ? old.slice(0, -1) : R.slice(0, -1).map(salNums)).concat([ salNums(last) ]);
+   _salHist.L = L;
+   _salHist.done = !last || t != null;
+   _salHist.busy = false;
+   _salPrev.t = t;
+   try {
+    localStorage.setItem("salHist", JSON.stringify({
+     key: key,
+     L: L,
+     t: t,
+     done: _salHist.done
+    }));
+   } catch (_) {}
    paintSal();
-   if (_salPrev.t >= 0 && _salPrev.t <= 3) {
+   if (t >= 0 && t <= 3 && t != null) {
     let seen = "";
     try {
      seen = localStorage.getItem("salPrevSeen") || "";
     } catch (_) {}
-    if (seen !== key) {
+    const sk = salWkRoot(c, pw) + "/" + pw;
+    if (seen !== sk) {
      try {
-      localStorage.setItem("salPrevSeen", key);
+      localStorage.setItem("salPrevSeen", sk);
      } catch (_) {}
-     toast("🏅 تقييمك للأسبوع الماضي: " + SAL_T[_salPrev.t].i + " " + SAL_T[_salPrev.t].n, "ok");
+     toast("🏅 تقييمك للأسبوع الماضي: " + SAL_T[t].i + " " + SAL_T[t].n, "ok");
     }
    }
-  }).catch(() => {});
+  }).catch(() => {
+   if (_salHist.key === key) {
+    _salHist.busy = false;
+    if (!_salHist.L) _salHist.err = true;
+    paintSal();
+   }
+  });
  } catch (_) {}
 }
 
@@ -5281,6 +5380,11 @@ const SAL_DEF = {
  dm: [ 90, 6, 60 ],
  pk: [ 15, 4 ],
  occ: [ 10, 2 ],
+ acc: [ 0, 0, 0 ],
+ acc_min_off: 5,
+ acc_drop: 0,
+ acc_drop_t: 1,
+ mercy: 0,
  drop: 1
 };
 
@@ -5296,9 +5400,6 @@ const SAL_T = [ {
 }, {
  n: "الماسيّ",
  i: "💎"
-}, {
- n: "لم يبدأ بعد",
- i: "⚪"
 } ];
 
 const salN = v => {
@@ -5320,10 +5421,10 @@ function salC() {
  Object.keys(SAL_DEF).forEach(k => {
   c[k] = r[k] !== undefined && r[k] !== null ? r[k] : SAL_DEF[k];
  });
- [ "bonus", "s", "g", "dm", "pk", "occ" ].forEach(k => {
+ [ "bonus", "s", "g", "dm", "pk", "occ", "acc" ].forEach(k => {
   c[k] = salArr(c[k], SAL_DEF[k]);
  });
- [ "on", "cap", "min_pct", "warn", "base", "km", "drop" ].forEach(k => {
+ [ "acc_min_off", "acc_drop", "acc_drop_t", "mercy", "on", "cap", "min_pct", "warn", "base", "km", "drop" ].forEach(k => {
   c[k] = Number(c[k]);
  });
  c.show = String(c.show || "");
@@ -5348,12 +5449,89 @@ function salPer(day) {
 function salTier(r, c) {
  const n = +r.n || 0, d = +r.d || 0, h = +r.h || 0, pk = +r.pk || 0, nos = +r.nos || 0;
  if (n < c.occ[0] || d < c.occ[1]) return 4;
+ const ok = i => !(c.acc[i] > 0) || r.acc == null || r.acc >= c.acc[i];
  let t = 0;
  [ c.s, c.g, c.dm ].forEach((q, i) => {
-  if (n >= q[0] && d >= q[1] && h >= q[2]) t = i + 1;
+  if (n >= q[0] && d >= q[1] && h >= q[2] && ok(i)) t = i + 1;
  });
- if (t === 0 && pk >= c.pk[0] && d >= c.pk[1]) t = 1;
+ if (t === 0 && pk >= c.pk[0] && d >= c.pk[1] && ok(0)) t = 1;
+ if (t >= Math.max(1, c.acc_drop_t || 1) && c.acc_drop > 0 && r.acc != null && r.acc < c.acc_drop) t -= 1;
  return Math.max(0, t - nos * c.drop);
+}
+
+function salTierM(r, H, c) {
+ const tw = salTier(r, c);
+ if (tw === 4 || !(c.mercy > 1) || !H || !H.length) return tw;
+ const L = H.slice(-(c.mercy - 1)).concat([ r ]), f = L.findIndex(x => x && x.n > 0);
+ if (f < 0) return tw;
+ const W = L.slice(f), m = k => W.reduce((a, x) => a + (+(x && x[k]) || 0), 0) / W.length, ta = salTier({
+  n: m("n"),
+  d: m("d"),
+  h: m("h"),
+  pk: m("pk"),
+  acc: r.acc,
+  nos: r.nos
+ }, Object.assign({}, c, {
+  occ: [ 0, 0 ]
+ }));
+ return Math.max(tw, ta === 4 ? 0 : ta);
+}
+
+const SAL_HR = [ 0, 0, 0, 0, .01, .03, .06, .09, .14, .22, .28, .33, .37, .44, .53, .63, .72, .81, .88, .93, .97, .99, .99, 1, 1 ], SAL_TYP = {
+ n: 32,
+ d: 5,
+ h: 30,
+ pk: 17
+}, SAL_K = 2;
+
+function salProj(r, H, x) {
+ const P = (H || []).filter(w => w && w.n > 0), pr = k => P.length ? P.reduce((a, w) => a + (+w[k] || 0), 0) / P.length : SAL_TYP[k];
+ const i = Math.max(0, Math.min(23, Math.floor(x.hr))), F = SAL_HR[i] + (SAL_HR[i + 1] - SAL_HR[i]) * Math.max(0, Math.min(1, x.hr - i)), o = {
+  acc: r.acc,
+  nos: r.nos
+ };
+ const E = {
+  n: x.dn + F,
+  pk: x.dn + F,
+  d: x.dn + (x.wt ? 1 : F),
+  h: Math.max(0, x.dn - (x.hr < 3 ? 1 : 0))
+ };
+ [ "n", "pk", "d", "h" ].forEach(k => {
+  const v = +r[k] || 0, e = Math.min(x.len, E[k]);
+  o[k] = v + (v + SAL_K * pr(k) / 7) / (e + SAL_K) * (x.len - e);
+ });
+ o.d = Math.min(x.len, Math.round(o.d));
+ return o;
+}
+
+function salWhen(st, ms) {
+ const c = st.c, wk = salWkKey(st.today, c), a = wk > c.start && salAdd(wk, -7) < c.start && c.start <= st.today ? c.start : wk, D = (p, q) => Math.round((Date.parse(q) - Date.parse(p)) / 864e5);
+ const z = salAdd(wk, 6), e = wk < c.start && c.start <= z ? salAdd(c.start, -1) : z;
+ return {
+  len: D(a, e) + 1,
+  dn: Math.max(0, D(a, st.today)),
+  hr: (ms + 3 * 36e5 - 4 * 36e5) % 864e5 / 36e5
+ };
+}
+
+function salExp(st) {
+ const c = st.c, r = salRec(), H = _salHist.L;
+ if (!H && !_salHist.err) return {
+  t: null,
+  wait: true,
+  r: r
+ };
+ if (!(r.n > 0) && !(H || []).some(w => w && w.n > 0)) return {
+  t: null,
+  r: r
+ };
+ const x = salWhen(st, srvNow());
+ x.wt = !!(_salWk && _salWk.d || {})[st.today];
+ const q = salProj(r, H, x), z = v => v === 4 ? 0 : v;
+ return {
+  t: Math.max(z(salTierM(q, H, c)), z(salTierM(r, H, c))),
+  r: q
+ };
 }
 
 function salMin(owe, c) {
@@ -5389,12 +5567,18 @@ function salRec() {
   d: Object.keys(w.d || {}).length,
   h: Math.round((+w.h || 0) * 10) / 10,
   pk: +w.pk || 0,
-  nos: +w.nos || 0
+  nos: +w.nos || 0,
+  acc: salAcc_(w)
  };
 }
 
+function salAcc_(w) {
+ const c = salC(), off = (+w.c || 0) + (+w.r || 0) + (+w.e || 0);
+ return off >= c.acc_min_off && off > 0 ? (+w.c || 0) / off : null;
+}
+
 function salProg(r, c, t) {
- const T = Math.min(3, (t === 4 ? 0 : t) + 1), q = [ c.s, c.g, c.dm ][T - 1];
+ const T = Math.min(3, t + 1), q = [ c.s, c.g, c.dm ][T - 1];
  const dims = [ [ "n", r.n / q[0] ], [ "d", r.d / q[1] ], [ "h", r.h / Math.max(1, q[2]) ] ];
  let worst = dims.reduce((a, b) => b[1] < a[1] ? b : a), ratio = Math.min(1, worst[1]);
  if (T === 1) {
@@ -5413,12 +5597,20 @@ function salProg(r, c, t) {
  let tip = TIP[worst[0]];
  if (r.nos > 0) tip = "⚠️ غيابك عن شفتٍ حجزته أنزل تقييمك — احضر شفتك.";
  const top = t === 3;
- const where = top ? "💎 أعلى تقييم — حافظ عليه كلّ يوم حتى نهاية الأسبوع." : t === 4 ? "ابدأ أسبوعك — كلّ يوم عمل يقرّبك من التقييم." : (ratio >= .9 ? "قريبٌ جدّاً من " : ratio >= .67 ? "قريبٌ من " : ratio >= .34 ? "في منتصف الطريق إلى " : "في بداية الطريق إلى ") + SAL_T[T].i + " " + SAL_T[T].n + ".";
+ const where = top ? "💎 أعلى تقييم — حافظ عليه كلّ يوم حتى نهاية الأسبوع." : (ratio >= .9 ? "قريبٌ جدّاً من " : ratio >= .67 ? "قريبٌ من " : ratio >= .34 ? "في منتصف الطريق إلى " : "في بداية الطريق إلى ") + SAL_T[T].i + " " + SAL_T[T].n + ".";
  return {
   T: T,
   ratio: top ? 1 : ratio,
   where: where,
   tip: top ? "💡 الماسيّ يُحسب كلّ أسبوع من جديد." : tip
+ };
+}
+
+function salExpG(x, c) {
+ return x.t != null ? salProg(x.r, c, x.t) : {
+  ratio: 0,
+  where: x.wait ? "" : "أوصل أوّل طلب ويظهر تقييمك المتوقّع فوراً.",
+  tip: ""
  };
 }
 
@@ -5459,17 +5651,16 @@ function paintSal() {
   salBind(st);
   salPrevLoad(st);
   salPrevPaint("salPrev");
-  const r = salRec(), t = salTier(r, c);
-  document.getElementById("salTierB").innerText = SAL_T[t].i + " " + SAL_T[t].n;
+  const x = salExp(st), t = x.t, g = salExpG(x, c);
+  document.getElementById("salTierB").innerText = t == null ? x.wait ? "…" : "⏳" : SAL_T[t].i + " " + SAL_T[t].n;
   const bar = document.getElementById("salOweBar"), ol = document.getElementById("salOweL");
   if (st.trial) {
-   const g = salProg(r, c, t);
-   document.getElementById("salHead").innerText = "🏅 تقييمي هذا الأسبوع";
+   document.getElementById("salHead").innerText = "🏅 تقييمي المتوقّع هذا الأسبوع";
    bar.style.width = Math.round(g.ratio * 100) + "%";
    bar.style.background = "var(--ok)";
    ol.innerText = g.where;
    ol.style.color = "var(--ink2)";
-   document.getElementById("salLine").innerText = g.tip + " اضغط لتعرف ما يرفع تقييمك.";
+   document.getElementById("salLine").innerText = (g.tip + " اضغط لتعرف ما يرفع تقييمك.").trim();
    salDash();
    return;
   }
@@ -5479,7 +5670,6 @@ function paintSal() {
   bar.style.background = owe >= c.cap ? "var(--bad)" : owe >= c.warn ? "var(--warn)" : "var(--ok)";
   ol.innerText = owe >= c.cap ? "🔴 عليك " + salN(owe) + " — وصلت الحدّ. سدّد في أقرب منفذ لترجع تستلم طلبات." : "عليك للشركة " + salN(owe) + " من " + salN(c.cap);
   ol.style.color = owe >= c.cap ? "var(--bad-dp)" : owe >= c.warn ? "var(--warn-dp)" : "var(--ink2)";
-  const g = salProg(r, c, t);
   document.getElementById("salLine").innerText = "راتبك المتراكم " + salN(earn) + " د.ع · " + g.where + " " + g.tip;
   if (owe >= c.warn && owe < c.cap && _salWarned !== st.today) {
    _salWarned = st.today;
@@ -5495,10 +5685,10 @@ function paintSal() {
 
 function salDash() {
  if (!window._salShow) return;
- const c = salC(), t = salTier(salRec(), c), b = document.getElementById("lvlBadge");
+ const t = salExp(salState()).t, b = document.getElementById("lvlBadge");
  if (b) {
-  b.className = "lvl " + [ "lv0", "lv2", "lv3", "lv3", "lv0" ][t];
-  b.innerText = SAL_T[t].i + " " + SAL_T[t].n;
+  b.className = "lvl " + (t == null ? "lv0" : [ "lv0", "lv2", "lv3", "lv3" ][t]);
+  b.innerText = t == null ? "أسبوعٌ جديد" : SAL_T[t].i + " " + SAL_T[t].n;
  }
  if (!window._salLive) return;
  const owe = Math.max(0, Math.round(+(_salAcct && _salAcct.owe) || 0)), d = document.getElementById("stDebt"), l = document.getElementById("stDebtL");
@@ -5515,10 +5705,10 @@ window.openSal = async function() {
  document.getElementById("salPaySet").style.display = money ? "" : "none";
  document.getElementById("salEarnSet").style.display = money ? "" : "none";
  document.getElementById("salRules").innerHTML = "• الطلبات التي توصلها في الأسبوع<br>• الحضور أيّاماً أكثر<br>• ساعاتٌ أطول متاحاً في وقت الطلب<br>• العمل في المساء والليل<br>• قبول الطلبات التي تصلك<br>• حضور الشفت الذي حجزته — الغياب يُنزل تقييمك" + "<br><br>🔴 الأحمر · 🥈 الفضّيّ · 🥇 الذهبيّ · 💎 الماسيّ" + (money ? " — ومكافأة كلّ طلب: 🥈 " + salN(c.bonus[1]) + " · 🥇 " + salN(c.bonus[2]) + " · 💎 " + salN(c.bonus[3]) + ". وزيادة الليل والمطر وزيادة السيّارة تبقى معك." : "") + "<br>التقييم يتبع حاجة العمل كلّ أسبوع، ويبدأ من جديد كلّ سبت." + (money ? "" : " وهو تجريبيّ الآن.");
- const r = salRec(), t = salTier(r, c), g = salProg(r, c, t);
- document.getElementById("salWkTxt").innerText = "تقييمك حتى الآن: " + SAL_T[t].i + " " + SAL_T[t].n + " — " + g.where;
+ const x = salExp(st), t = x.t, g = salExpG(x, c);
+ document.getElementById("salWkTxt").innerText = t == null ? g.where || "جارٍ التحميل…" : SAL_T[t].i + " " + SAL_T[t].n + " — " + g.where;
  document.getElementById("salWkBar").style.width = Math.round(g.ratio * 100) + "%";
- document.getElementById("salWkTip").innerText = g.tip;
+ document.getElementById("salWkTip").innerText = (g.tip + (t == null ? "" : "\nعلى وتيرتك الآن، ويُعتمد صباح السبت.")).trim();
  salPrevPaint("salPrevTxt");
  document.getElementById("salOv").classList.remove("dn");
  if (!money) return;
